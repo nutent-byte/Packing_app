@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>PackingApp — ระบบบันทึกวิดีโอการแพคสินค้า</title>
+<style>
+  :root{ --blue:#1a73e8; --blue-d:#0b3d91; --orange:#e65100; --red:#c62828;
+         --green:#1b7a3d; --gray:#5f6368; --line:#dadce0; --bg:#f1f3f4; }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:"Segoe UI",Tahoma,"Sarabun",sans-serif;background:var(--bg);color:#202124}
+  button{font-family:inherit;cursor:pointer;border:none;border-radius:8px;font-size:15px}
+  input,select,textarea{font-family:inherit;font-size:15px;padding:10px;border:1px solid var(--line);
+    border-radius:8px;width:100%;background:#fff}
+  .hide{display:none!important}
+  .btn{background:var(--blue);color:#fff;padding:12px 16px;font-weight:600}
+  .btn:active{opacity:.85}
+  .btn.sec{background:#fff;color:var(--blue);border:1px solid var(--blue)}
+  .btn.red{background:var(--red)} .btn.green{background:var(--green)} .btn.orange{background:var(--orange)}
+  .btn.gray{background:#e8eaed;color:#202124}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .row>*{flex:1;min-width:0}
+  label{display:block;font-size:13px;color:var(--gray);margin:10px 0 4px}
+  h1,h2,h3{margin:0 0 8px}
+  /* header */
+  header{background:var(--blue);color:#fff;padding:12px 16px;display:flex;align-items:center;
+    justify-content:space-between;position:sticky;top:0;z-index:10}
+  header .title{font-weight:700;font-size:18px}
+  header .who{font-size:13px;opacity:.9}
+  /* tabs */
+  nav{display:flex;overflow-x:auto;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:48px;z-index:9}
+  nav button{flex:0 0 auto;background:none;color:var(--gray);padding:12px 14px;border-radius:0;
+    border-bottom:3px solid transparent;font-weight:600}
+  nav button.active{color:var(--blue);border-bottom-color:var(--blue)}
+  main{padding:14px;max-width:760px;margin:0 auto}
+  /* login */
+  #loginView{max-width:380px;margin:8vh auto;padding:16px}
+  .logo{text-align:center;margin-bottom:18px}
+  .logo .name{font-size:26px;font-weight:800;color:var(--blue-d)}
+  .logo .sub{color:var(--gray);font-size:14px}
+  video{width:100%;border-radius:12px;background:#000;max-height:60vh}
+  .badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:12px;font-weight:600}
+  .b-wait{background:#fff3e0;color:var(--orange)} .b-ok{background:#e6f4ea;color:var(--green)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--gray);font-weight:600}
+  .msg{padding:10px 12px;border-radius:8px;margin:10px 0;font-size:14px}
+  .msg.ok{background:#e6f4ea;color:var(--green)} .msg.err{background:#fdecea;color:var(--red)}
+  .msg.info{background:#e8f0fe;color:var(--blue-d)}
+  .muted{color:var(--gray);font-size:13px}
+  .stat{display:flex;gap:10px;flex-wrap:wrap}
+  .stat .box{flex:1;min-width:120px;background:#f8f9fa;border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center}
+  .stat .box .n{font-size:24px;font-weight:800;color:var(--blue-d)}
+  .stat .box .l{font-size:12px;color:var(--gray)}
+  .progress{height:8px;background:#e8eaed;border-radius:6px;overflow:hidden;margin:8px 0}
+  .progress>div{height:100%;background:var(--blue);width:0%;transition:width .2s}
+  .pill{font-size:12px;padding:3px 8px;border-radius:20px;background:#e8eaed}
+  a{color:var(--blue)}
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<div id="loginView">
+  <div class="logo">
+    <div class="name" id="appName">PackingApp</div>
+    <div class="sub">ระบบบันทึกวิดีโอการแพคสินค้า</div>
+  </div>
+  <div class="card">
+    <label>ชื่อผู้ใช้</label>
+    <input id="luser" autocomplete="username" placeholder="username">
+    <label>รหัสผ่าน</label>
+    <input id="lpass" type="password" autocomplete="current-password" placeholder="password"
+           onkeydown="if(event.key==='Enter')doLogin()">
+    <div id="loginMsg"></div>
+    <button class="btn" style="width:100%;margin-top:12px" onclick="doLogin()" id="loginBtn">เข้าสู่ระบบ</button>
+    <div style="text-align:center;margin-top:12px">
+      <button class="btn gray" style="font-size:13px;padding:6px 10px" onclick="toggleApiCfg()">⚙ ตั้งค่า API URL</button>
+    </div>
+    <div id="apiCfg" class="hide" style="margin-top:10px">
+      <label>Web App URL (ลงท้าย /exec)</label>
+      <input id="apiUrl">
+      <button class="btn sec" style="width:100%;margin-top:8px" onclick="saveApi()">บันทึก URL</button>
+    </div>
+  </div>
+  <p class="muted" style="text-align:center">รหัสเริ่มต้น: admin / admin123 (เปลี่ยนหลังเข้าครั้งแรก)</p>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="appView" class="hide">
+  <header>
+    <span class="title" id="appNameHdr">PackingApp</span>
+    <span class="who"><span id="whoName"></span> · <a href="#" style="color:#fff" onclick="logout();return false">ออกจากระบบ</a></span>
+  </header>
+  <nav id="tabs"></nav>
+  <main id="content"></main>
+</div>
+
+<script>
+/* ================= CONFIG ================= */
+const DEFAULT_API = "https://script.google.com/macros/s/AKfycbwjC35Qtg3pxZ6YNtx7HuETaPJDDA3EqaWTqzHVRkrXQZVmzsu3Ew2qKjdSYQ6ulaIx7g/exec";
+let API_URL = localStorage.getItem('packingapp_api') || DEFAULT_API;
+let user = JSON.parse(localStorage.getItem('packingapp_user') || 'null');
+
+/* ================= API HELPER ================= */
+// ใช้ POST + body แบบ text/plain เพื่อเลี่ยง CORS preflight (Apps Script ตอบ JSON ได้)
+async function api(action, params={}){
+  const body = JSON.stringify(Object.assign({action}, params));
+  const res = await fetch(API_URL, { method:'POST', body }); // ไม่ตั้ง Content-Type = simple request
+  const text = await res.text();
+  try { return JSON.parse(text); }
+  catch(e){ throw new Error('คำตอบจากเซิร์ฟเวอร์ไม่ถูกต้อง: ' + text.slice(0,120)); }
+}
+
+/* ================= LOGIN ================= */
+document.getElementById('apiUrl').value = API_URL;
+function toggleApiCfg(){ document.getElementById('apiCfg').classList.toggle('hide'); }
+function saveApi(){
+  API_URL = document.getElementById('apiUrl').value.trim();
+  localStorage.setItem('packingapp_api', API_URL);
+  msg('loginMsg','ok','บันทึก URL แล้ว');
+}
+function msg(id,type,text){ document.getElementById(id).innerHTML = `<div class="msg ${type}">${text}</div>`; }
+
+async function doLogin(){
+  const u = document.getElementById('luser').value.trim();
+  const p = document.getElementById('lpass').value;
+  if(!u||!p){ msg('loginMsg','err','กรุณากรอกข้อมูลให้ครบ'); return; }
+  const btn=document.getElementById('loginBtn'); btn.disabled=true; btn.textContent='กำลังเข้าสู่ระบบ...';
+  try{
+    const r = await api('login',{username:u,password:p});
+    if(r.success){
+      user = {username:r.username, displayName:r.displayName, role:r.role};
+      localStorage.setItem('packingapp_user', JSON.stringify(user));
+      startApp();
+    } else { msg('loginMsg','err', r.message||'เข้าสู่ระบบไม่สำเร็จ'); }
+  }catch(e){ msg('loginMsg','err','เชื่อมต่อไม่ได้: '+e.message); }
+  btn.disabled=false; btn.textContent='เข้าสู่ระบบ';
+}
+function logout(){ localStorage.removeItem('packingapp_user'); user=null; location.reload(); }
+
+/* ================= APP SHELL ================= */
+const TABS = [
+  {id:'pack',   label:'แพคสินค้า',   admin:false},
+  {id:'return', label:'ถ่ายของคืน',  admin:false},
+  {id:'stats',  label:'สถิติ',       admin:true},
+  {id:'returns',label:'สินค้าตีกลับ', admin:true},
+  {id:'users',  label:'ผู้ใช้',      admin:true},
+  {id:'settings',label:'ตั้งค่า',     admin:true},
+];
+function startApp(){
+  document.getElementById('loginView').classList.add('hide');
+  document.getElementById('appView').classList.remove('hide');
+  document.getElementById('whoName').textContent = (user.displayName||user.username)+' ('+(user.role||'')+')';
+  const nav = document.getElementById('tabs'); nav.innerHTML='';
+  TABS.filter(t=>!t.admin || user.role==='admin').forEach((t,i)=>{
+    const b=document.createElement('button'); b.textContent=t.label; b.dataset.tab=t.id;
+    b.onclick=()=>openTab(t.id); nav.appendChild(b);
+  });
+  openTab('pack');
+}
+function openTab(id){
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('active', b.dataset.tab===id));
+  stopCamera();
+  ({pack:renderPack, return:renderReturn, stats:renderStats,
+    returns:renderReturns, users:renderUsers, settings:renderSettings}[id])();
+}
+
+/* ================= CAMERA + RECORD ================= */
+let mediaStream=null, recorder=null, chunks=[], recBlob=null, recStart=null, recEnd=null;
+function stopCamera(){
+  if(recorder && recorder.state!=='inactive'){ try{recorder.stop();}catch(e){} }
+  if(mediaStream){ mediaStream.getTracks().forEach(t=>t.stop()); mediaStream=null; }
+  recorder=null; chunks=[]; recBlob=null;
+}
+function pickMime(){
+  const opts=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4'];
+  for(const m of opts){ if(window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m; }
+  return '';
+}
+async function startCamera(videoEl){
+  mediaStream = await navigator.mediaDevices.getUserMedia({
+    video:{facingMode:'environment', width:{ideal:1280}}, audio:true });
+  videoEl.srcObject = mediaStream; videoEl.muted=true; await videoEl.play();
+}
+function startRec(){
+  chunks=[]; recBlob=null; const mime=pickMime();
+  recorder = new MediaRecorder(mediaStream, mime?{mimeType:mime}:undefined);
+  recorder.ondataavailable = e=>{ if(e.data.size>0) chunks.push(e.data); };
+  recorder.onstop = ()=>{ recBlob = new Blob(chunks, {type: chunks[0]?chunks[0].type:'video/webm'}); recEnd=new Date(); };
+  recStart=new Date(); recorder.start();
+}
+function stopRec(){ if(recorder && recorder.state!=='inactive') recorder.stop(); }
+
+// อัปโหลดคลิปขึ้น Google Drive โดยตรงด้วย OAuth token จาก getUploadInfo
+async function uploadToDrive(blob, filename, token, folderId, onProgress){
+  const metadata = { name:filename, parents:[folderId] };
+  const form = new FormData();
+  form.append('metadata', new Blob([JSON.stringify(metadata)], {type:'application/json'}));
+  form.append('file', blob);
+  // ใช้ XHR เพื่อรายงาน progress
+  return new Promise((resolve,reject)=>{
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST','https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id');
+    xhr.setRequestHeader('Authorization','Bearer '+token);
+    xhr.upload.onprogress = e=>{ if(e.lengthComputable && onProgress) onProgress(Math.round(e.loaded/e.total*100)); };
+    xhr.onload = ()=>{ if(xhr.status>=200&&xhr.status<300){ resolve(JSON.parse(xhr.responseText)); }
+      else reject(new Error('อัปโหลดไม่สำเร็จ ('+xhr.status+'): '+xhr.responseText.slice(0,150))); };
+    xhr.onerror = ()=>reject(new Error('เชื่อมต่อ Google Drive ไม่ได้'));
+    xhr.send(form);
+  });
+}
+function fmtTime(d){ return d.toTimeString().slice(0,8); }
+function fmtDate(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+
+/* ================= TAB: PACK / RETURN (recorder) ================= */
+function recorderUI(mode){
+  const isReturn = mode==='return';
+  const title = isReturn ? 'ถ่ายวิดีโอสินค้าคืน' : 'บันทึกวิดีโอการแพคสินค้า';
+  const c = document.getElementById('content');
+  c.innerHTML = `
+    <div class="card">
+      <h2>${title}</h2>
+      ${isReturn
+        ? `<label>เลขพัสดุคืน (returnTrackingNo)</label><input id="rtrack" placeholder="เลขพัสดุที่ตีกลับ">`
+        : `<div class="row">
+             <div><label>เลขออเดอร์</label><input id="ordno" placeholder="order number"></div>
+             <div><label>เลขพัสดุ (tracking)</label><input id="trackno" placeholder="tracking number"></div>
+           </div>
+           <label>สินค้า (ไม่บังคับ)</label><input id="prod" placeholder="รายละเอียดสินค้า">`}
+      <div id="dupMsg"></div>
+    </div>
+    <div class="card">
+      <video id="vid" playsinline></video>
+      <div id="recBadge" style="margin:8px 0"></div>
+      <div class="row">
+        <button class="btn" id="camBtn" onclick="camAction()">เปิดกล้อง</button>
+        <button class="btn red hide" id="recBtn" onclick="recAction()">เริ่มอัดวิดีโอ</button>
+      </div>
+      <div id="upWrap" class="hide">
+        <div class="progress"><div id="upBar"></div></div>
+        <div class="muted" id="upText"></div>
+      </div>
+      <button class="btn green hide" id="saveBtn" style="width:100%;margin-top:10px" onclick="saveRecording('${mode}')">บันทึก &amp; อัปโหลด</button>
+      <div id="saveMsg"></div>
+    </div>`;
+  window._recState='idle';
+  updateRecUI();
+}
+function renderPack(){ recorderUI('pack'); }
+function renderReturn(){ recorderUI('return'); }
+
+function updateRecUI(){
+  const cam=document.getElementById('camBtn'), rec=document.getElementById('recBtn'),
+        save=document.getElementById('saveBtn'), badge=document.getElementById('recBadge');
+  if(window._recState==='idle'){ cam.classList.remove('hide'); cam.textContent='เปิดกล้อง';
+    rec.classList.add('hide'); save.classList.add('hide'); badge.innerHTML=''; }
+  else if(window._recState==='ready'){ cam.classList.add('hide');
+    rec.classList.remove('hide'); rec.textContent='⏺ เริ่มอัดวิดีโอ'; rec.classList.remove('gray'); rec.classList.add('red');
+    save.classList.add('hide'); badge.innerHTML='<span class="badge b-ok">กล้องพร้อม</span>'; }
+  else if(window._recState==='recording'){ rec.textContent='⏹ หยุดอัด'; rec.classList.remove('red'); rec.classList.add('gray');
+    badge.innerHTML='<span class="badge b-wait">● กำลังอัด...</span>'; }
+  else if(window._recState==='recorded'){ rec.classList.remove('hide'); rec.textContent='⏺ อัดใหม่'; rec.classList.add('red'); rec.classList.remove('gray');
+    save.classList.remove('hide'); badge.innerHTML='<span class="badge b-ok">อัดเสร็จแล้ว พร้อมอัปโหลด</span>'; }
+}
+async function camAction(){
+  try{ await startCamera(document.getElementById('vid')); window._recState='ready'; updateRecUI(); }
+  catch(e){ msg('saveMsg','err','เปิดกล้องไม่ได้: '+e.message+' (ต้องเปิดผ่าน https และอนุญาตกล้อง)'); }
+}
+function recAction(){
+  if(window._recState==='ready' || window._recState==='recorded'){
+    const v=document.getElementById('vid'); v.srcObject=mediaStream; v.muted=true; v.play();
+    startRec(); window._recState='recording';
+  } else if(window._recState==='recording'){
+    stopRec(); window._recState='recorded';
+    setTimeout(()=>{ const v=document.getElementById('vid'); v.srcObject=null;
+      v.src=URL.createObjectURL(recBlob); v.muted=false; }, 200);
+  }
+  updateRecUI();
+}
+async function saveRecording(mode){
+  const isReturn = mode==='return';
+  let orderNumber='', trackingNumber='', products='', returnTrackingNo='';
+  if(isReturn){
+    returnTrackingNo=document.getElementById('rtrack').value.trim();
+    if(!returnTrackingNo){ msg('saveMsg','err','กรุณากรอกเลขพัสดุคืน'); return; }
+  } else {
+    orderNumber=document.getElementById('ordno').value.trim();
+    trackingNumber=document.getElementById('trackno').value.trim();
+    products=document.getElementById('prod').value.trim();
+    if(!orderNumber){ msg('saveMsg','err','กรุณากรอกเลขออเดอร์'); return; }
+  }
+  if(!recBlob){ msg('saveMsg','err','ยังไม่มีวิดีโอ กรุณาอัดก่อน'); return; }
+  const save=document.getElementById('saveBtn'); save.disabled=true; save.textContent='กำลังบันทึก...';
+  const upWrap=document.getElementById('upWrap'); upWrap.classList.remove('hide');
+  const bar=document.getElementById('upBar'), upText=document.getElementById('upText');
+  try{
+    upText.textContent='ขอข้อมูลอัปโหลด...';
+    const info = await api('getUploadInfo',{mode: isReturn?'return':'pack'});
+    if(!info.success) throw new Error(info.message||'getUploadInfo ล้มเหลว');
+    const ext = (recBlob.type.indexOf('mp4')>=0)?'mp4':'webm';
+    const label = isReturn ? ('R-'+returnTrackingNo) : (orderNumber + (trackingNumber?('-'+trackingNumber):''));
+    const filename = label+'_'+info.date+'.'+ext;
+    upText.textContent='กำลังอัปโหลดวิดีโอขึ้น Drive...';
+    const up = await uploadToDrive(recBlob, filename, info.token, info.folderId, p=>{ bar.style.width=p+'%'; upText.textContent='อัปโหลด '+p+'%'; });
+    const fileId = up.id;
+    const fileURL = 'https://drive.google.com/file/d/'+fileId+'/view';
+    upText.textContent='บันทึกข้อมูล...';
+    const dur = recStart&&recEnd ? Math.round((recEnd-recStart)/1000) : 0;
+    if(isReturn){
+      // อัปโหลดคลิปของคืนแล้วบันทึกเป็น PackingLog (barcode = R-เลขพัสดุ) เพื่อให้จับคู่อัตโนมัติได้
+      const r = await api('savePackingLog',{
+        date:info.date, startTime:fmtTime(recStart), endTime:fmtTime(recEnd), durationSec:dur,
+        packer:user.displayName||user.username, orderNumber:'R-'+returnTrackingNo, trackingNumber:'',
+        products:'สินค้าคืน', fileId, fileURL });
+      if(!r.success) throw new Error(r.message);
+      // ลองจับคู่กับรายการคืนที่รออยู่
+      try{ await api('matchReturn',{returnTrackingNo}); }catch(e){}
+      msg('saveMsg','ok','บันทึกวิดีโอสินค้าคืนสำเร็จ! ('+dur+' วินาที)');
+      document.getElementById('rtrack').value='';
+    } else {
+      const r = await api('savePackingLog',{
+        date:info.date, startTime:fmtTime(recStart), endTime:fmtTime(recEnd), durationSec:dur,
+        packer:user.displayName||user.username, orderNumber, trackingNumber, products, fileId, fileURL });
+      if(!r.success) throw new Error(r.message);
+      msg('saveMsg','ok','บันทึกสำเร็จ! ('+dur+' วินาที) <a href="'+fileURL+'" target="_blank">เปิดคลิป</a>');
+      document.getElementById('ordno').value=''; document.getElementById('trackno').value=''; document.getElementById('prod').value='';
+    }
+    recBlob=null; window._recState='ready';
+    const v=document.getElementById('vid'); v.src=''; v.srcObject=mediaStream; v.muted=true; v.play();
+    setTimeout(()=>upWrap.classList.add('hide'),1500);
+  }catch(e){ msg('saveMsg','err','ผิดพลาด: '+e.message); }
+  finally{ updateRecUI(); save.disabled=false; save.textContent='บันทึก & อัปโหลด'; }
+}
+
+/* ================= TAB: STATS ================= */
+async function renderStats(){
+  const c=document.getElementById('content');
+  c.innerHTML=`<div class="card">
+      <h2>สถิติการแพคสินค้า</h2>
+      <div class="row">
+        <div><label>ช่วงเวลา</label>
+          <select id="period"><option value="today">วันนี้</option><option value="week">7 วัน</option>
+          <option value="month" selected>30 วัน</option></select></div>
+        <div><label>ตั้งแต่วันที่ (ไม่บังคับ)</label><input id="df" type="date"></div>
+        <div><label>ถึงวันที่</label><input id="dt" type="date"></div>
+      </div>
+      <button class="btn" style="margin-top:10px" onclick="loadStats()">ดูสถิติ</button>
+    </div>
+    <div id="statResult"><p class="muted">กำลังโหลด...</p></div>`;
+  loadStats();
+}
+async function loadStats(){
+  const period=document.getElementById('period').value;
+  const df=document.getElementById('df').value, dt=document.getElementById('dt').value;
+  const box=document.getElementById('statResult'); box.innerHTML='<p class="muted">กำลังโหลด...</p>';
+  try{
+    const r=await api('getPackingStats',{period, dateFrom:df, dateTo:dt});
+    if(!r.success) throw new Error(r.message);
+    const totalSec=(r.packerStats||[]).reduce((s,p)=>s+p.totalSec,0);
+    let html=`<div class="card"><div class="stat">
+      <div class="box"><div class="n">${r.total||0}</div><div class="l">จำนวนคลิป</div></div>
+      <div class="box"><div class="n">${(r.packerStats||[]).length}</div><div class="l">พนักงาน</div></div>
+      <div class="box"><div class="n">${Math.round(totalSec/60)}</div><div class="l">นาทีรวม</div></div>
+    </div></div>`;
+    html+=`<div class="card"><h3>สถิติรายพนักงาน</h3><table><tr><th>พนักงาน</th><th>จำนวน</th><th>เฉลี่ย(วิ)</th><th>วันที่ทำงาน</th></tr>`;
+    (r.packerStats||[]).forEach(p=>{ html+=`<tr><td>${esc(p.packer)}</td><td>${p.count}</td><td>${p.avgSec}</td><td>${p.activeDays}</td></tr>`; });
+    html+=`</table></div>`;
+    html+=`<div class="card"><h3>คลิปล่าสุด</h3><table><tr><th>วันที่</th><th>ออเดอร์</th><th>พนักงาน</th><th>คลิป</th></tr>`;
+    (r.logs||[]).slice().reverse().slice(0,50).forEach(l=>{
+      const link=l.fileId?`<a href="https://drive.google.com/file/d/${l.fileId}/view" target="_blank">ดู</a>`:'-';
+      html+=`<tr><td>${esc(l.date)}<br><span class="muted">${esc(l.startTime)}</span></td><td>${esc(l.barcode)}</td><td>${esc(l.packer)}</td><td>${link}</td></tr>`; });
+    html+=`</table></div>`;
+    box.innerHTML=html;
+  }catch(e){ box.innerHTML=`<div class="msg err">โหลดสถิติไม่ได้: ${esc(e.message)}</div>`; }
+}
+
+/* ================= TAB: RETURNS ================= */
+async function renderReturns(){
+  const c=document.getElementById('content');
+  c.innerHTML=`<div class="card"><h2>เพิ่มรายการสินค้าตีกลับ</h2>
+      <div class="row">
+        <div><label>เลขออเดอร์</label><input id="rOrder"></div>
+        <div><label>เลขพัสดุคืน</label><input id="rTrack"></div>
+      </div>
+      <button class="btn orange" style="margin-top:10px" onclick="addReturn()">เพิ่มรายการ</button>
+      <button class="btn sec" style="margin-top:10px" onclick="matchAll()">จับคู่วิดีโอทั้งหมด</button>
+      <div id="retMsg"></div>
+    </div>
+    <div id="retList"><p class="muted">กำลังโหลด...</p></div>`;
+  loadReturns();
+}
+async function addReturn(){
+  const o=document.getElementById('rOrder').value.trim(), t=document.getElementById('rTrack').value.trim();
+  if(!o||!t){ msg('retMsg','err','กรอกข้อมูลให้ครบ'); return; }
+  try{ const r=await api('addReturn',{orderNumber:o,returnTrackingNo:t});
+    if(r.success){ msg('retMsg','ok',(r.message||'เพิ่มสำเร็จ')); document.getElementById('rOrder').value='';document.getElementById('rTrack').value=''; loadReturns(); }
+    else msg('retMsg','err',r.message);
+  }catch(e){ msg('retMsg','err',e.message); }
+}
+async function matchAll(){
+  try{ const r=await api('matchAllReturns'); msg('retMsg','info',r.message||'จับคู่เสร็จ'); loadReturns(); }
+  catch(e){ msg('retMsg','err',e.message); }
+}
+async function loadReturns(){
+  const box=document.getElementById('retList');
+  try{ const r=await api('getReturns'); if(!r.success) throw new Error(r.message);
+    let html=`<div class="card"><h3>รายการสินค้าตีกลับ (${(r.returns||[]).length})</h3><table>
+      <tr><th>ออเดอร์</th><th>เลขพัสดุคืน</th><th>สถานะ</th><th>คลิป</th></tr>`;
+    (r.returns||[]).slice().reverse().forEach(x=>{
+      const ok = x.status && x.status.indexOf('แล้ว')>=0;
+      const link=x.videoFileId?`<a href="https://drive.google.com/file/d/${x.videoFileId}/view" target="_blank">ดู</a>`:'-';
+      html+=`<tr><td>${esc(x.orderNumber)}</td><td>${esc(x.returnTrackingNo)}</td>
+        <td><span class="badge ${ok?'b-ok':'b-wait'}">${esc(x.status)}</span></td><td>${link}</td></tr>`; });
+    html+=`</table></div>`; box.innerHTML=html;
+  }catch(e){ box.innerHTML=`<div class="msg err">โหลดไม่ได้: ${esc(e.message)}</div>`; }
+}
+
+/* ================= TAB: USERS ================= */
+async function renderUsers(){
+  const c=document.getElementById('content');
+  c.innerHTML=`<div class="card"><h2>เพิ่มผู้ใช้</h2>
+      <div class="row"><div><label>ชื่อผู้ใช้</label><input id="nu"></div>
+        <div><label>รหัสผ่าน</label><input id="np" type="text"></div></div>
+      <div class="row"><div><label>ชื่อแสดง</label><input id="nd"></div>
+        <div><label>สิทธิ์</label><select id="nr"><option value="packer">packer (พนักงาน)</option><option value="admin">admin</option></select></div></div>
+      <button class="btn" style="margin-top:10px" onclick="addUser()">เพิ่มผู้ใช้</button>
+      <div id="uMsg"></div></div>
+    <div id="uList"><p class="muted">กำลังโหลด...</p></div>`;
+  loadUsers();
+}
+async function addUser(){
+  const u=document.getElementById('nu').value.trim(),p=document.getElementById('np').value,
+        d=document.getElementById('nd').value.trim(),r=document.getElementById('nr').value;
+  if(!u||!p||!d){ msg('uMsg','err','กรอกข้อมูลให้ครบ'); return; }
+  try{ const res=await api('addUser',{username:u,password:p,role:r,displayName:d});
+    if(res.success){ msg('uMsg','ok','เพิ่มผู้ใช้สำเร็จ'); ['nu','np','nd'].forEach(x=>document.getElementById(x).value=''); loadUsers(); }
+    else msg('uMsg','err',res.message);
+  }catch(e){ msg('uMsg','err',e.message); }
+}
+async function loadUsers(){
+  const box=document.getElementById('uList');
+  try{ const r=await api('getUsers'); if(!r.success) throw new Error(r.message);
+    let html=`<div class="card"><h3>ผู้ใช้ทั้งหมด (${(r.users||[]).length})</h3><table>
+      <tr><th>ชื่อผู้ใช้</th><th>ชื่อแสดง</th><th>สิทธิ์</th><th>สถานะ</th><th></th></tr>`;
+    (r.users||[]).forEach(u=>{
+      html+=`<tr><td>${esc(u.username)}</td><td>${esc(u.displayName)}</td><td>${esc(u.role)}</td>
+        <td><span class="badge ${u.active?'b-ok':'b-wait'}">${u.active?'ใช้งาน':'ปิด'}</span></td>
+        <td class="row" style="gap:4px">
+          <button class="btn gray" style="font-size:12px;padding:4px 8px" onclick="toggleUser('${esc(u.username)}',${!u.active})">${u.active?'ปิด':'เปิด'}</button>
+          <button class="btn gray" style="font-size:12px;padding:4px 8px" onclick="resetPass('${esc(u.username)}')">รหัส</button>
+          <button class="btn red" style="font-size:12px;padding:4px 8px" onclick="delUser('${esc(u.username)}')">ลบ</button>
+        </td></tr>`; });
+    html+=`</table></div>`; box.innerHTML=html;
+  }catch(e){ box.innerHTML=`<div class="msg err">โหลดไม่ได้: ${esc(e.message)}</div>`; }
+}
+async function toggleUser(u,active){ try{ await api('updateUserStatus',{username:u,active}); loadUsers(); }catch(e){alert(e.message);} }
+async function resetPass(u){ const p=prompt('รหัสผ่านใหม่ของ '+u); if(!p) return;
+  try{ const r=await api('updateUser',{username:u,password:p}); alert(r.success?'เปลี่ยนรหัสแล้ว':r.message); }catch(e){alert(e.message);} }
+async function delUser(u){ if(!confirm('ลบผู้ใช้ '+u+'?')) return;
+  try{ await api('deleteUser',{username:u}); loadUsers(); }catch(e){alert(e.message);} }
+
+/* ================= TAB: SETTINGS ================= */
+async function renderSettings(){
+  const c=document.getElementById('content');
+  c.innerHTML=`<div class="card"><h2>ตั้งค่าโฟลเดอร์เก็บวิดีโอ</h2>
+      <p class="muted">วาง URL หรือ Folder ID ของโฟลเดอร์แม่ใน Google Drive (เว้นว่าง = ใช้ My Drive)</p>
+      <label>โฟลเดอร์แม่ (parent folder)</label><input id="pf" placeholder="วาง URL โฟลเดอร์ หรือ Folder ID">
+      <div class="row" style="margin-top:10px">
+        <button class="btn" onclick="saveFolder()">บันทึก</button>
+        <button class="btn gray" onclick="clearFolder()">ล้างค่า (ใช้ My Drive)</button>
+      </div>
+      <div id="sMsg"></div></div>
+    <div class="card"><h3>ข้อมูลระบบ</h3>
+      <p class="muted">API URL ปัจจุบัน:<br><span style="word-break:break-all">${esc(API_URL)}</span></p>
+    </div>`;
+  try{ const r=await api('getConfig'); if(r.success){ document.getElementById('pf').value=r.parentFolderId||'';
+    if(r.folderPath) msg('sMsg','info','โฟลเดอร์ปัจจุบัน: '+r.folderPath); } }catch(e){}
+}
+async function saveFolder(){ const v=document.getElementById('pf').value.trim();
+  try{ const r=await api('setConfig',{key:'parentFolderId',value:v}); msg('sMsg', r.success?'ok':'err', r.message); }catch(e){ msg('sMsg','err',e.message); } }
+async function clearFolder(){ document.getElementById('pf').value='';
+  try{ const r=await api('setConfig',{key:'parentFolderId',value:''}); msg('sMsg','ok',r.message); }catch(e){ msg('sMsg','err',e.message); } }
+
+/* ================= UTIL ================= */
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+/* ================= BOOT ================= */
+if(user){ startApp(); }
+</script>
+</body>
+</html>
